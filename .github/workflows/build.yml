@@ -17,9 +17,21 @@ jobs:
           gradle-version: 8.9
       - name: Accept licenses
         run: yes | sdkmanager --licenses > /dev/null || true
+      - name: Unzip project
+        run: |
+          z=$(find . -maxdepth 2 -name "*.zip" | head -1)
+          if [ -z "$z" ]; then echo "কোনো zip পাওয়া যায়নি"; ls -R; exit 1; fi
+          echo "zip: $z"
+          mkdir -p /tmp/proj
+          unzip -o "$z" -d /tmp/proj
+          find /tmp/proj -name settings.gradle
       - name: Build
-        run: gradle assembleDebug --no-daemon
+        run: |
+          f=$(find /tmp/proj -name settings.gradle | head -1)
+          if [ -z "$f" ]; then echo "settings.gradle পাওয়া যায়নি"; ls -R /tmp/proj; exit 1; fi
+          cd "$(dirname "$f")"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: CustomerSheet-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: /tmp/proj/**/app-debug.apk
